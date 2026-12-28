@@ -961,3 +961,53 @@ ygpaForm.addEventListener('reset', function () {
 cgpaForm.addEventListener('reset', function () {
     resetForm('cgpa-form');
 });
+
+
+/* ---------- 16. Light / Dark Theme Toggle ---------- */
+(function () {
+    var THEME_KEY = 'aktu-theme';
+    var root = document.documentElement;
+    var toggleBtn = document.getElementById('theme-toggle');
+
+    function applyTheme(theme) {
+        var resolved = (theme === 'light') ? 'light' : 'dark';
+        root.setAttribute('data-theme', resolved);
+        if (toggleBtn) {
+            toggleBtn.setAttribute(
+                'aria-label',
+                (resolved === 'dark') ? 'Switch to light theme' : 'Switch to dark theme'
+            );
+            toggleBtn.setAttribute(
+                'title',
+                (resolved === 'dark') ? 'Switch to light theme' : 'Switch to dark theme'
+            );
+        }
+    }
+
+    function getSavedTheme() {
+        try {
+            var stored = localStorage.getItem(THEME_KEY);
+            if (stored === 'light' || stored === 'dark') {
+                return stored;
+            }
+        } catch (error) {
+            /* Storage may be unavailable */
+        }
+        return 'dark';
+    }
+
+    applyTheme(getSavedTheme());
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+            var current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            var next = (current === 'dark') ? 'light' : 'dark';
+            applyTheme(next);
+            try {
+                localStorage.setItem(THEME_KEY, next);
+            } catch (error) {
+                /* Storage may be unavailable */
+            }
+        });
+    }
+})();
