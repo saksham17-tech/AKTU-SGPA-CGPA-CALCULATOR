@@ -962,12 +962,12 @@ cgpaForm.addEventListener('reset', function () {
     resetForm('cgpa-form');
 });
 
-
-/* ---------- 16. Light / Dark Theme Toggle ---------- */
+/* ---------- 16. Light / Dark Theme Toggle (Smooth Transition) ---------- */
 (function () {
     var THEME_KEY = 'aktu-theme';
     var root = document.documentElement;
     var toggleBtn = document.getElementById('theme-toggle');
+    var transitionTimer = null;
 
     function applyTheme(theme) {
         var resolved = (theme === 'light') ? 'light' : 'dark';
@@ -1002,7 +1002,16 @@ cgpaForm.addEventListener('reset', function () {
         toggleBtn.addEventListener('click', function () {
             var current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
             var next = (current === 'dark') ? 'light' : 'dark';
+
+            root.classList.add('theme-transitioning');
+            if (transitionTimer) {
+                window.clearTimeout(transitionTimer);
+            }
             applyTheme(next);
+            transitionTimer = window.setTimeout(function () {
+                root.classList.remove('theme-transitioning');
+            }, 340);
+
             try {
                 localStorage.setItem(THEME_KEY, next);
             } catch (error) {
@@ -1010,4 +1019,103 @@ cgpaForm.addEventListener('reset', function () {
             }
         });
     }
+})();
+
+
+/* ---------- 17. Custom Styled Semester Dropdown ---------- */
+(function () {
+    var selectEl = document.getElementById('semester-select');
+    if (!selectEl || selectEl.parentNode.classList.contains('custom-select')) {
+        return;
+    }
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'custom-select';
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+    selectEl.classList.add('custom-select-native');
+
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'custom-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    var triggerText = document.createElement('span');
+    var chevron = document.createElement('span');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.innerHTML =
+        '<svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polyline points="6 9 12 15 18 9"/></svg>';
+
+    trigger.appendChild(triggerText);
+    trigger.appendChild(chevron);
+    wrapper.appendChild(trigger);
+
+    var menu = document.createElement('div');
+    menu.className = 'custom-select-menu';
+    menu.setAttribute('role', 'listbox');
+    wrapper.appendChild(menu);
+
+    function syncUI() {
+        var selectedOption = selectEl.options[selectEl.selectedIndex];
+        triggerText.textContent = selectedOption ? selectedOption.textContent : '';
+
+        var buttons = menu.querySelectorAll('.custom-select-option');
+        for (var i = 0; i < buttons.length; i++) {
+            var isSelected = (buttons[i].getAttribute('data-value') === selectEl.value);
+            buttons[i].classList.toggle('is-selected', isSelected);
+            buttons[i].setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        }
+    }
+
+    function setOpen(open) {
+        wrapper.classList.toggle('is-open', open);
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    for (var i = 0; i < selectEl.options.length; i++) {
+        (function (opt) {
+            var item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'custom-select-option';
+            item.setAttribute('role', 'option');
+            item.setAttribute('data-value', opt.value);
+            item.innerHTML =
+                '<span>' + opt.textContent + '</span>' +
+                '<svg class="custom-select-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                '<polyline points="20 6 9 17 4 12"/></svg>';
+
+            item.addEventListener('click', function () {
+                if (selectEl.value !== opt.value) {
+                    selectEl.value = opt.value;
+                    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                syncUI();
+                setOpen(false);
+                trigger.focus();
+            });
+            menu.appendChild(item);
+        })(selectEl.options[i]);
+    }
+
+    trigger.addEventListener('click', function () {
+        setOpen(!wrapper.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!wrapper.contains(event.target)) {
+            setOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && wrapper.classList.contains('is-open')) {
+            setOpen(false);
+            trigger.focus();
+        }
+    });
+
+    selectEl.addEventListener('change', syncUI);
+    syncUI();
 })();
